@@ -2,6 +2,10 @@
   RewriteEngine On
   RewriteBase /
 
+  # Never rewrite /api requests to index.html
+  RewriteCond %{REQUEST_URI} ^/api(/|$) [NC]
+  RewriteRule ^ - [L]
+
   # Serve existing files and directories directly
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

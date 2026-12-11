@@ -118,14 +118,16 @@ const ResourceLibrary = () => {
         isAuthenticated ? fetchRecommendedResources().catch(() => null) : Promise.resolve(null),
       ]);
 
-      setCategories(allRes.categories);
-      setAllResources(allRes.resources);
+      setCategories(Array.isArray(allRes.categories) ? allRes.categories : []);
+      setAllResources(Array.isArray(allRes.resources) ? allRes.resources : []);
 
       if (recRes) {
-        setRecommendedForYou(recRes.recommendedForYou);
-        setBasedOnRoadmap(recRes.basedOnRoadmap);
-        setNextMilestoneTitle(recRes.nextMilestoneTitle);
-        if (recRes.recommendedForYou.length > 0 && activeTab === "all" && !searchTerm) {
+        const recommended = Array.isArray(recRes.recommendedForYou) ? recRes.recommendedForYou : [];
+        const roadmap = Array.isArray(recRes.basedOnRoadmap) ? recRes.basedOnRoadmap : [];
+        setRecommendedForYou(recommended);
+        setBasedOnRoadmap(roadmap);
+        setNextMilestoneTitle(recRes.nextMilestoneTitle ?? null);
+        if (recommended.length > 0 && activeTab === "all" && !searchTerm) {
           setActiveTab("recommended");
         }
       }
