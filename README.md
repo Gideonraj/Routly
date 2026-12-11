@@ -1,73 +1,71 @@
-# Welcome to your Lovable project
+# Routly (CareerPath AI)
 
-## Project info
+AI-powered career guidance, skill gap analysis, personalized learning roadmaps, and smart study planning for students.
 
-**URL**: https://lovable.dev/projects/81ccced5-dbe0-4937-b81a-b5685a64fa7e
+## Tech Stack
 
-## How can I edit this code?
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix UI), TanStack React Query, React Router
+- **Backend:** Node.js, Express 4, TypeScript, Zod, Express Session (`express-mysql-session`), Groq AI API
+- **Database:** MySQL + Prisma 6 ORM
 
-There are several ways of editing your application.
+## Project Structure
 
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/81ccced5-dbe0-4937-b81a-b5685a64fa7e) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```text
+.
+├── backend/    # Express + TypeScript API, Prisma schema & migrations
+├── frontend/   # React + Vite + TypeScript web app
+├── docs/       # Deployment & database backup/recovery guides
+└── public/     # Shared static assets
 ```
 
-**Edit a file directly in GitHub**
+## Getting Started
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+### Prerequisites
 
-**Use GitHub Codespaces**
+- Node.js 20+
+- MySQL 8+
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+### 1. Install dependencies
 
-## What technologies are used for this project?
+```bash
+npm run install:all
+```
 
-This project is built with:
+### 2. Configure environment variables
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+Copy the example env files and fill in your values:
 
-## How can I deploy this project?
+- `backend/.env.example` → `backend/.env`
+- `frontend/.env.example` → `frontend/.env`
 
-Simply open [Lovable](https://lovable.dev/projects/81ccced5-dbe0-4937-b81a-b5685a64fa7e) and click on Share -> Publish.
+### 3. Set up the database
 
-## Can I connect a custom domain to my Lovable project?
+```bash
+cd backend
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed
+```
 
-Yes, you can!
+### 4. Run in development
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+In two terminals from the project root:
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+```bash
+npm run dev:backend
+npm run dev:frontend
+```
+
+- Backend API: `http://localhost:5000`
+- Frontend App: `http://localhost:8080`
+
+## Production Build
+
+```bash
+npm run build:backend
+npm run build:frontend
+```
+
+For production deployment and MySQL backup procedures, see:
+- [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
+- [Database Backup & Recovery](docs/DATABASE_BACKUP_AND_RECOVERY.md)
