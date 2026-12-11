@@ -1,0 +1,23 @@
+{
+  "name": "CareerPath AI",
+  "short_name": "CareerPath AI",
+  "description": "AI-powered career guidance, skill gap analysis, and personalized learning roadmaps for students.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#18181B",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/logo-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

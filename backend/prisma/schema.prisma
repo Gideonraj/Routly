@@ -1,0 +1,513 @@
+// Prisma schema for Routly (CareerPath AI) — MySQL ONLY
+// Array-like preference fields (preferredDomains, preferredRoles, preferredLocations)
+// are stored as MySQL JSON columns (validated as string[] via Zod in the API layer)
+// because MySQL does not support native scalar array columns.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  PROFESSIONAL
+  ADMIN
+}
+
+enum WorkMode {
+  REMOTE
+  HYBRID
+  ONSITE
+  FLEXIBLE
+}
+
+enum RoadmapStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  ARCHIVED
+}
+
+enum MilestoneStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ChatRole {
+  USER
+  ASSISTANT
+}
+
+enum AssessmentStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum StudyMode {
+  INTENSIVE
+  EXTENDED
+}
+
+enum StudyTaskType {
+  LEARNING
+  CODING_PRACTICE
+  PROJECT_WORK
+  REVISION
+  ASSESSMENT
+}
+
+enum StudyTaskStatus {
+  PENDING
+  COMPLETED
+  SKIPPED
+}
+
+enum ResourceCategory {
+  DOCUMENTATION
+  TUTORIAL
+  VIDEO
+  PRACTICE
+  EXERCISES
+  PROJECT
+  OFFICIAL
+}
+
+enum ResourceVerificationStatus {
+  VERIFIED
+  FORMAT_VALIDATED
+  UNVERIFIED
+}
+
+enum NotificationType {
+  UPCOMING_STUDY
+  MISSED_STUDY
+  MILESTONE_COMPLETED
+  NEW_MILESTONE
+  WEEKLY_SUMMARY
+  SCHEDULE_CHANGED
+  LEARNING_REMINDER
+}
+
+model User {
+  id            String            @id @default(cuid())
+  name          String            @db.VarChar(120)
+  email         String            @unique @db.VarChar(255)
+  passwordHash  String            @db.VarChar(255)
+  role          UserRole          @default(STUDENT)
+  isActive      Boolean           @default(true)
+  emailVerified Boolean           @default(false)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  studentProfile          StudentProfile?
+  careerPreference        CareerPreference?
+  roadmaps                Roadmap[]
+  studySchedules          StudySchedule[]
+  studyTasks              StudyTask[]
+  studySchedulePreference StudySchedulePreference?
+  studyCommitments        StudyCommitment[]
+  skillGapSnapshots       SkillGapSnapshot[]
+  notifications           StudentNotification[]
+  notificationPreference  NotificationPreference?
+  chatSessions            ChatSession[]
+  assessmentAttempts        AssessmentAttempt[]
+  careerRecommendations     CareerRecommendation[]
+  milestoneLearningProgress MilestoneLearningProgress[]
+
+  @@index([role])
+  @@index([isActive])
+  @@map("users")
+}
+
+model StudentProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  educationLevel String?  @db.VarChar(80)
+  institution    String?  @db.VarChar(180)
+  degree         String?  @db.VarChar(120)
+  branch         String?  @db.VarChar(120)
+  graduationYear Int?
+  currentYear    String?  @db.VarChar(40)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("student_profiles")
+}
+
+model CareerPreference {
+  id                 String    @id @default(cuid())
+  userId             String    @unique
+  preferredDomains   Json?
+  preferredRoles     Json?
+  preferredWorkMode  WorkMode? @default(FLEXIBLE)
+  preferredLocations Json?
+  weeklyStudyHours   Int?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("career_preferences")
+}
+
+model Roadmap {
+  id             String             @id @default(cuid())
+  userId         String
+  careerPathId   String?
+  careerSlug     String?            @db.VarChar(100)
+  title          String             @db.VarChar(180)
+  description    String?            @db.Text
+  targetRole     String             @db.VarChar(140)
+  status         RoadmapStatus      @default(ACTIVE)
+  estimatedWeeks Int                @default(12)
+  weeklyHours    Int                @default(10)
+  studyMode      StudyMode          @default(EXTENDED)
+  aiGenerated    Boolean            @default(false)
+  metadata       Json?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerPath     CareerPath?        @relation(fields: [careerPathId], references: [id], onDelete: SetNull)
+  milestones     RoadmapMilestone[]
+  studySchedules StudySchedule[]
+
+  @@index([userId, status])
+  @@index([careerPathId])
+  @@map("roadmaps")
+}
+
+model RoadmapMilestone {
+  id                 String          @id @default(cuid())
+  roadmapId          String
+  phaseTitle         String          @default("Phase 1") @db.VarChar(140)
+  phaseOrder         Int             @default(1)
+  title              String          @db.VarChar(180)
+  description        String?         @db.Text
+  order              Int
+  status             MilestoneStatus @default(NOT_STARTED)
+  estimatedHours     Int             @default(6)
+  skills             Json?
+  topics             Json?
+  assignments        Json?
+  miniProject        String?         @db.Text
+  completionCriteria String?         @db.Text
+  completedAt        DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  roadmap          Roadmap                     @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+  studyTasks       StudyTask[]
+  learningProgress MilestoneLearningProgress[]
+
+  @@index([roadmapId, order])
+  @@map("roadmap_milestones")
+}
+
+model StudySchedule {
+  id               String      @id @default(cuid())
+  userId           String
+  roadmapId        String?
+  title            String      @db.VarChar(180)
+  studyMode        StudyMode   @default(EXTENDED)
+  weekStartDate    DateTime?
+  weeklyHours      Int         @default(10)
+  isActive         Boolean     @default(true)
+  isManuallyEdited Boolean     @default(false)
+  scheduleData     Json
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roadmap Roadmap?    @relation(fields: [roadmapId], references: [id], onDelete: SetNull)
+  tasks   StudyTask[]
+
+  @@index([userId, createdAt])
+  @@index([userId, isActive])
+  @@map("study_schedules")
+}
+
+model StudyTask {
+  id               String          @id @default(cuid())
+  scheduleId       String
+  userId           String
+  milestoneId      String?
+  dayOfWeek        Int
+  scheduledDate    DateTime?
+  startTime        String          @db.VarChar(5)
+  endTime          String          @db.VarChar(5)
+  durationMinutes  Int
+  topic            String          @db.VarChar(180)
+  relatedSkill     String          @db.VarChar(120)
+  taskType         StudyTaskType   @default(LEARNING)
+  status           StudyTaskStatus @default(PENDING)
+  completedAt      DateTime?
+  isManuallyEdited Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  schedule  StudySchedule     @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestone RoadmapMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+
+  @@index([scheduleId, dayOfWeek, startTime])
+  @@index([userId, status])
+  @@index([userId, completedAt])
+  @@map("study_tasks")
+}
+
+model StudySchedulePreference {
+  id                     String    @id @default(cuid())
+  userId                 String    @unique
+  weeklyStudyHours       Int       @default(10)
+  preferredDays          Json
+  sessionDurationMinutes Int       @default(60)
+  preferredStartTime     String    @default("18:00") @db.VarChar(5)
+  studyMode              StudyMode @default(EXTENDED)
+  existingCommitments    Json?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("study_schedule_preferences")
+}
+
+model SkillGapSnapshot {
+  id              String   @id @default(cuid())
+  userId          String
+  careerPathId    String
+  attemptId       String?
+  coveragePercent Int
+  gapPercent      Int
+  analysisData    Json
+  computedAt      DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careerPath CareerPath         @relation(fields: [careerPathId], references: [id], onDelete: Cascade)
+  attempt    AssessmentAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, careerPathId])
+  @@index([userId, updatedAt])
+  @@map("skill_gap_snapshots")
+}
+
+model ChatSession {
+  id           String        @id @default(cuid())
+  userId       String
+  mode         String        @default("tutor") @db.VarChar(32)
+  learningMode String?       @db.VarChar(32)
+  title        String        @db.VarChar(180)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([userId, mode, updatedAt])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  sessionId String
+  role      ChatRole
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("chat_messages")
+}
+
+model AssessmentAttempt {
+  id                String           @id @default(cuid())
+  userId            String
+  assessmentVersion String           @db.VarChar(32)
+  status            AssessmentStatus @default(IN_PROGRESS)
+  startedAt         DateTime         @default(now())
+  completedAt       DateTime?
+  summaryData       Json?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  user              User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  responses         AssessmentResponse[]
+  recommendations   CareerRecommendation[]
+  skillGapSnapshots SkillGapSnapshot[]
+
+  @@index([userId, status])
+  @@index([userId, createdAt])
+  @@map("assessment_attempts")
+}
+
+model AssessmentResponse {
+  id         String   @id @default(cuid())
+  attemptId  String
+  questionId String   @db.VarChar(64)
+  answerData Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  attempt AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+  @@map("assessment_responses")
+}
+
+model CareerPath {
+  id               String   @id @default(cuid())
+  slug             String   @unique @db.VarChar(100)
+  title            String   @db.VarChar(140)
+  domain           String   @db.VarChar(100)
+  description      String   @db.Text
+  responsibilities Json
+  requiredSkills   Json
+  preferredSkills  Json
+  typicalRoles     Json
+  learningFocus    Json
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  recommendations   CareerRecommendation[]
+  roadmaps          Roadmap[]
+  skillGapSnapshots SkillGapSnapshot[]
+
+  @@index([domain])
+  @@map("career_paths")
+}
+
+model CareerRecommendation {
+  id                  String   @id @default(cuid())
+  userId              String
+  attemptId           String
+  careerPathId        String
+  matchScore          Int
+  interestScore       Int
+  skillReadinessScore Int
+  reasons             Json
+  skillHighlights     Json
+  rank                Int
+  createdAt           DateTime @default(now())
+
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempt    AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  careerPath CareerPath        @relation(fields: [careerPathId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, careerPathId])
+  @@unique([attemptId, rank])
+  @@index([userId, createdAt])
+  @@index([attemptId, rank])
+  @@map("career_recommendations")
+}
+
+model LearningResource {
+  id                 String                     @id @default(cuid())
+  slug               String                     @unique @db.VarChar(120)
+  title              String                     @db.VarChar(180)
+  source             String                     @db.VarChar(120)
+  category           ResourceCategory
+  url                String                     @db.VarChar(500)
+  description        String                     @db.Text
+  skills             Json
+  careerSlugs        Json
+  learningStyles     Json
+  difficulty         String                     @default("Beginner") @db.VarChar(32)
+  language           String                     @default("English") @db.VarChar(40)
+  youtubeVideoId     String?                    @db.VarChar(32)
+  channelName        String?                    @db.VarChar(120)
+  thumbnailUrl       String?                    @db.VarChar(500)
+  duration           String?                    @db.VarChar(32)
+  embeddable         Boolean                    @default(true)
+  moduleKeywords     Json?
+  verificationStatus ResourceVerificationStatus @default(FORMAT_VALIDATED)
+  lastVerifiedAt     DateTime?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+
+  @@index([category])
+  @@index([youtubeVideoId])
+  @@map("learning_resources")
+}
+
+model MilestoneLearningProgress {
+  id                   String   @id @default(cuid())
+  userId               String
+  milestoneId          String
+  watchedVideos        Json
+  completedResourceIds Json
+  completedExercises   Json
+  quizResult           Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestone RoadmapMilestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, milestoneId])
+  @@index([userId])
+  @@map("milestone_learning_progress")
+}
+
+model StudentNotification {
+  id         String           @id @default(cuid())
+  userId     String
+  type       NotificationType
+  eventKey   String           @db.VarChar(180)
+  title      String           @db.VarChar(180)
+  message    String           @db.Text
+  actionPath String?          @db.VarChar(180)
+  isRead     Boolean          @default(false)
+  readAt     DateTime?
+  dismissed  Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventKey])
+  @@index([userId, dismissed, isRead])
+  @@index([userId, createdAt])
+  @@map("student_notifications")
+}
+
+model NotificationPreference {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  remindersEnabled      Boolean  @default(true)
+  preferredReminderTime String   @default("17:30") @db.VarChar(5)
+  preferredStudyDays    Json
+  categories            Json
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+model StudyCommitment {
+  id        String   @id @default(cuid())
+  userId    String
+  dayOfWeek Int
+  startTime String   @db.VarChar(5)
+  endTime   String   @db.VarChar(5)
+  label     String?  @db.VarChar(100)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dayOfWeek, startTime])
+  @@map("study_commitments")
+}
