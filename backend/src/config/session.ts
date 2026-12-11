@@ -75,6 +75,15 @@ function createMySQLSessionStore(): Store | undefined {
 
   const parsed = new URL(databaseUrl);
   const database = parsed.pathname.replace(/^\//, "");
+  const sslMode = (parsed.searchParams.get("ssl-mode") || parsed.searchParams.get("sslmode") || "").toLowerCase();
+  const sslParam = (parsed.searchParams.get("ssl") || "").toLowerCase();
+  const useSsl =
+    process.env.MYSQL_SSL === "true" ||
+    sslParam === "true" ||
+    sslParam === "1" ||
+    sslMode === "required" ||
+    sslMode === "verify_ca" ||
+    sslMode === "verify_identity";
 
   mysqlPool = mysql.createPool({
     host: parsed.hostname || "localhost",
@@ -84,6 +93,8 @@ function createMySQLSessionStore(): Store | undefined {
     database,
     waitForConnections: true,
     connectionLimit: 10,
+    connectTimeout: 10_000,
+    ...(useSsl ? { ssl: { rejectUnauthorized: sslMode === "verify_ca" || sslMode === "verify_identity" } } : {}),
   });
 
   const MySQLStore = MySQLStoreFactory(session);
