@@ -7,6 +7,7 @@
     "postinstall": "prisma generate",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
+    "build:frontend": "tsc",
     "start": "node dist/index.js",
     "test": "tsx --test src/services/recommendationEngine.test.ts src/services/phase4Services.test.ts src/services/phase5Services.test.ts",
     "prisma:generate": "prisma generate",
