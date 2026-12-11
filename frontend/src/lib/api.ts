@@ -118,7 +118,21 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     response = await execute(freshToken);
   }
 
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    throw new ApiError(
+      response.ok
+        ? "Backend API is unreachable or misconfigured (received HTML instead of JSON). Please check VITE_API_URL."
+        : `Request failed with status ${response.status}`,
+      response.ok ? 502 : response.status,
+    );
+  }
+
+  const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+
+  if (!data || typeof data !== "object") {
+    throw new ApiError("Invalid JSON response received from the server.", response.status || 502);
+  }
 
   if (typeof data.csrfToken === "string") {
     cachedCsrfToken = data.csrfToken;

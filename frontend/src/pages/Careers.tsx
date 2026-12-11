@@ -71,9 +71,9 @@ const Careers = () => {
         domain: selectedDomain,
         search: searchQuery,
       });
-      setDomains(data.domains);
-      setHasPersonalizedScores(data.hasPersonalizedScores);
-      setCareers(data.careers);
+      setDomains(Array.isArray(data.domains) ? data.domains : []);
+      setHasPersonalizedScores(Boolean(data.hasPersonalizedScores));
+      setCareers(Array.isArray(data.careers) ? data.careers : []);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Unable to load career paths.");
     } finally {
